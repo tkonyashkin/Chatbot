@@ -1,5 +1,9 @@
 VERSION = "1.0.0"
 
+EMBEDDING_MODEL = "intfloat/multilingual-e5-large"
+LLM_MODEL = "qwen2.5:7b"
+LLM_TEMPERATURE = 0.3
+
 MODEL_NAME = "intfloat/multilingual-e5-large"
 EMBEDDING_DIM = 1024
 QUERY_PREFIX = "query: "
@@ -47,3 +51,7 @@ NOISE_PATTERNS = [
     r'Абитуриенты в Telegram.*$',
     r'\s{2,}',
 ]
+
+LLM_MODEL = "qwen2.5:7b"
+LLM_TEMPERATURE = 0.3
+LLM_MAX_TOKENS = 1024

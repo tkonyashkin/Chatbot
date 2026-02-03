@@ -56,7 +56,7 @@ def index(chunks_path=CHUNKS_PATH, qdrant_path=QDRANT_PATH):
     print(f"model: {MODEL_NAME}")
     model = SentenceTransformer(MODEL_NAME)
     
-    print("embedding...")
+    print("embedding")
     embeddings = embed_chunks(chunks, model)
     print(f"embeddings: {embeddings.shape}")
     
