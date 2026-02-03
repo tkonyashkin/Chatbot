@@ -1,1 +1,3 @@
-# chunker has no external dependencies
+sentence-transformers>=2.2.0
+numpy>=1.24.0
+qdrant-client>=1.7.0
