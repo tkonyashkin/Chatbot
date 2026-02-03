@@ -9,146 +9,131 @@ from .config import (
     STATS_PATH, PARSER_OUTPUT_DIR
 )
 
-def clean_text(text):
+def clean(text):
     if not text:
         return ''
-    for pattern in NOISE_PATTERNS:
-        text = re.sub(pattern, '', text, flags=re.IGNORECASE)
-    text = re.sub(r'\s+', ' ', text)
-    return text.strip()
+    for p in NOISE_PATTERNS:
+        text = re.sub(p, '', text, flags=re.IGNORECASE)
+    return re.sub(r'\s+', ' ', text).strip()
 
-def get_header(program):
-    campus = CAMPUS_NAMES.get(program['campus'], program['campus'])
-    codes = program.get('codes', [])
-    code_str = codes[0] if codes else ''
-    header = f"Программа «{program['name']}»"
-    if code_str:
-        header += f" ({code_str})"
-    header += f". {program['faculty']}, НИУ ВШЭ {campus}."
-    return header
+def header(prog):
+    campus = CAMPUS_NAMES.get(prog['campus'], prog['campus'])
+    codes = prog.get('codes', [])
+    code = codes[0] if codes else ''
+    h = f"Программа «{prog['name']}»"
+    if code:
+        h += f" ({code})"
+    return h + f". {prog['faculty']}, НИУ ВШЭ {campus}."
 
-def create_overview(program):
-    lines = [get_header(program), '']
+def overview(prog):
+    lines = [header(prog), '']
     
-    if program.get('duration'):
-        lines.append(f"Срок обучения: {program['duration']}.")
-    if program.get('form'):
-        lines.append(f"Форма обучения: {program['form']}.")
-    if program.get('language'):
-        lines.append(f"Язык обучения: {LANG_MAP.get(program['language'], program['language'])}.")
-    if program.get('budget_places'):
-        lines.append(f"Бюджетных мест: {program['budget_places']}.")
-    if program.get('tuition_fee'):
-        lines.append(f"Стоимость обучения: {program['tuition_fee']} тыс. руб./год.")
-    if program.get('exams'):
-        exams_str = ', '.join([f"{e['subject']} (мин. {e['min_score']})" for e in program['exams']])
-        lines.append(f"Вступительные экзамены: {exams_str}.")
-    if program.get('passing_scores'):
-        years = sorted(program['passing_scores'].keys(), reverse=True)
+    if prog.get('duration'):
+        lines.append(f"Срок обучения: {prog['duration']}.")
+    if prog.get('form'):
+        lines.append(f"Форма обучения: {prog['form']}.")
+    if prog.get('language'):
+        lines.append(f"Язык обучения: {LANG_MAP.get(prog['language'], prog['language'])}.")
+    if prog.get('budget_places'):
+        lines.append(f"Бюджетных мест: {prog['budget_places']}.")
+    if prog.get('tuition_fee'):
+        lines.append(f"Стоимость обучения: {prog['tuition_fee']} тыс. руб./год.")
+    if prog.get('exams'):
+        exams = ', '.join([f"{e['subject']} (мин. {e['min_score']})" for e in prog['exams']])
+        lines.append(f"Вступительные экзамены: {exams}.")
+    if prog.get('passing_scores'):
+        years = sorted(prog['passing_scores'].keys(), reverse=True)
         if years:
-            latest = years[0]
-            scores = program['passing_scores'][latest]
-            if scores.get('budget'):
-                lines.append(f"Проходной балл {latest} (бюджет): {scores['budget']}.")
-            if scores.get('paid'):
-                lines.append(f"Проходной балл {latest} (платное): {scores['paid']}.")
-    if program.get('specializations'):
-        lines.append(f"Специализации: {', '.join(program['specializations'])}.")
+            y = years[0]
+            s = prog['passing_scores'][y]
+            if s.get('budget'):
+                lines.append(f"Проходной балл {y} (бюджет): {s['budget']}.")
+            if s.get('paid'):
+                lines.append(f"Проходной балл {y} (платное): {s['paid']}.")
+    if prog.get('specializations'):
+        lines.append(f"Специализации: {', '.join(prog['specializations'])}.")
     
-    if program.get('description'):
+    if prog.get('description'):
         lines.append('')
-        lines.append(clean_text(program['description']))
+        lines.append(clean(prog['description']))
     
     return '\n'.join(lines)
 
-def create_content_chunk(program, field_name, section_title):
-    header = get_header(program)
-    content = clean_text(program.get(field_name, ''))
-    return f"{header}\n\n{section_title}:\n{content}"
+def content_chunk(prog, field, title):
+    return f"{header(prog)}\n\n{title}:\n{clean(prog.get(field, ''))}"
 
-def create_chunks(program):
+def make_chunks(prog):
     chunks = []
-    campus = CAMPUS_NAMES.get(program['campus'], program['campus'])
-    codes = program.get('codes', [])
+    campus = CAMPUS_NAMES.get(prog['campus'], prog['campus'])
+    codes = prog.get('codes', [])
     
-    base_meta = {
-        'program_slug': program['slug'],
-        'program_name': program['name'],
+    meta = {
+        'program_slug': prog['slug'],
+        'program_name': prog['name'],
         'program_code': codes[0] if codes else '',
-        'faculty': program['faculty'],
+        'faculty': prog['faculty'],
         'campus': campus,
-        'admission_year': program['admission_year'],
-        'url': program['url'],
+        'admission_year': prog['admission_year'],
+        'url': prog['url'],
     }
     
     chunks.append({
-        'chunk_id': f"{program['slug']}_overview",
+        'chunk_id': f"{prog['slug']}_overview",
         'chunk_type': 'overview',
-        'text': create_overview(program),
-        **base_meta
+        'text': overview(prog),
+        **meta
     })
     
-    for chunk_type, (field_name, section_title) in CHUNK_TYPES.items():
-        text = program.get(field_name, '')
+    for ctype, (field, title) in CHUNK_TYPES.items():
+        text = prog.get(field, '')
         if text and len(text) > MIN_CHUNK_LENGTH:
             chunks.append({
-                'chunk_id': f"{program['slug']}_{chunk_type}",
-                'chunk_type': chunk_type,
-                'text': create_content_chunk(program, field_name, section_title),
-                **base_meta
+                'chunk_id': f"{prog['slug']}_{ctype}",
+                'chunk_type': ctype,
+                'text': content_chunk(prog, field, title),
+                **meta
             })
     
     return chunks
 
-def load_programs(input_dir):
-    input_dir = Path(input_dir)
+def load_programs(dir_path):
     programs = []
-    for json_file in sorted(input_dir.glob("*.json")):
-        with open(json_file, encoding='utf-8') as f:
-            program = json.load(f)
-            if program.get('status') != 'failed':
-                programs.append(program)
+    for f in sorted(Path(dir_path).glob("*.json")):
+        with open(f, encoding='utf-8') as fp:
+            p = json.load(fp)
+            if p.get('status') != 'failed':
+                programs.append(p)
     return programs
 
 def process(input_dir=PARSER_OUTPUT_DIR, output_path=CHUNKS_PATH):
-    input_dir = Path(input_dir)
-    output_path = Path(output_path)
-    
     programs = load_programs(input_dir)
     
     all_chunks = []
     stats = {'overview': 0, **{k: 0 for k in CHUNK_TYPES}}
     
-    for program in programs:
-        chunks = create_chunks(program)
+    for prog in programs:
+        chunks = make_chunks(prog)
         all_chunks.extend(chunks)
-        for chunk in chunks:
-            stats[chunk['chunk_type']] += 1
+        for c in chunks:
+            stats[c['chunk_type']] += 1
     
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, 'w', encoding='utf-8') as f:
-        for chunk in all_chunks:
-            f.write(json.dumps(chunk, ensure_ascii=False) + '\n')
+        for c in all_chunks:
+            f.write(json.dumps(c, ensure_ascii=False) + '\n')
     
     stats_data = {
         'version': VERSION,
-        'created_at': datetime.now().isoformat(),
-        'input_dir': str(input_dir),
-        'output_file': str(output_path),
-        'total_programs': len(programs),
-        'total_chunks': len(all_chunks),
-        'chunks_by_type': stats,
+        'timestamp': datetime.now().isoformat(),
+        'programs': len(programs),
+        'chunks': len(all_chunks),
+        'by_type': stats,
     }
     
-    stats_path = Path(STATS_PATH)
-    with open(stats_path, 'w', encoding='utf-8') as f:
+    with open(STATS_PATH, 'w', encoding='utf-8') as f:
         json.dump(stats_data, f, ensure_ascii=False, indent=2)
     
-    print(f"chunker v{VERSION}")
-    print(f"programs: {len(programs)}")
-    print(f"chunks: {len(all_chunks)}")
-    for t, count in stats.items():
-        print(f"  {t}: {count}")
+    print("chunker", VERSION, "programs", len(programs), "chunks", len(all_chunks), stats)
     
     return stats
 

@@ -1,9 +1,3 @@
-__pycache__/
-*.pyc
-*.pyo
-
 data/qdrant/
 data/*.jsonl
 data/embeddings/
-
-.DS_Store

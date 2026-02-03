@@ -1,19 +1,18 @@
 VERSION = "1.0.0"
 
 EMBEDDING_MODEL = "intfloat/multilingual-e5-large"
-LLM_MODEL = "qwen2.5:7b"
-LLM_TEMPERATURE = 0.3
-
-MODEL_NAME = "intfloat/multilingual-e5-large"
 EMBEDDING_DIM = 1024
 QUERY_PREFIX = "query: "
 PASSAGE_PREFIX = "passage: "
+
+LLM_MODEL = "qwen2.5:7b"
+LLM_TEMPERATURE = 0.3
+LLM_MAX_TOKENS = 1024
 
 COLLECTION_NAME = "hse_programs"
 QDRANT_PATH = "rag/data/qdrant"
 
 MIN_CHUNK_LENGTH = 100
-
 DEFAULT_TOP_K = 5
 
 CHUNKS_PATH = "rag/data/chunks.jsonl"
@@ -51,7 +50,3 @@ NOISE_PATTERNS = [
     r'Абитуриенты в Telegram.*$',
     r'\s{2,}',
 ]
-
-LLM_MODEL = "qwen2.5:7b"
-LLM_TEMPERATURE = 0.3
-LLM_MAX_TOKENS = 1024
