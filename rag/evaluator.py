@@ -11,27 +11,43 @@ from .golden_set import GOLDEN_SET
 def is_relevant(slug, expected):
     return any(slug == e or slug.startswith(e + '-') for e in expected)
 
+def dedup_by_program(results):
+    seen = set()
+    uniq = []
+    for r in results:
+        slug = r.payload.get('program_slug')
+        if slug in seen:
+            continue
+        seen.add(slug)
+        uniq.append(r)
+    return uniq
+
 def hit_at_k(results, expected, k=5):
-    return int(any(is_relevant(r.payload['program_slug'], expected) for r in results[:k]))
+    results = dedup_by_program(results)[:k]
+    return int(any(is_relevant(r.payload['program_slug'], expected) for r in results))
 
 def precision_at_k(results, expected, k=5):
-    return sum(is_relevant(r.payload['program_slug'], expected) for r in results[:k]) / k
+    results = dedup_by_program(results)[:k]
+    return sum(is_relevant(r.payload['program_slug'], expected) for r in results) / k
 
 def recall_at_k(results, expected, k=5):
     if not expected:
         return 0.0
-    found = {e for r in results[:k] for e in expected 
+    results = dedup_by_program(results)[:k]
+    found = {e for r in results for e in expected
              if r.payload['program_slug'] == e or r.payload['program_slug'].startswith(e + '-')}
     return len(found) / len(expected)
 
 def mrr_at_k(results, expected, k=10):
-    for i, r in enumerate(results[:k], 1):
+    results = dedup_by_program(results)[:k]
+    for i, r in enumerate(results, 1):
         if is_relevant(r.payload['program_slug'], expected):
             return 1.0 / i
     return 0.0
 
 def ndcg_at_k(results, expected, k=5):
-    dcg = sum(1.0 / math.log2(i + 1) for i, r in enumerate(results[:k], 1)
+    results = dedup_by_program(results)[:k]
+    dcg = sum(1.0 / math.log2(i + 1) for i, r in enumerate(results, 1)
               if is_relevant(r.payload['program_slug'], expected))
     ideal = min(len(expected), k)
     idcg = sum(1.0 / math.log2(i + 1) for i in range(1, ideal + 1))
@@ -40,7 +56,8 @@ def ndcg_at_k(results, expected, k=5):
 def chunk_type_hit(results, expected_type, k=3):
     if not expected_type:
         return None
-    return int(any(r.payload.get('chunk_type') == expected_type for r in results[:k]))
+    results = dedup_by_program(results)[:k]
+    return int(any(r.payload.get('chunk_type') == expected_type for r in results))
 
 def evaluate(queries=GOLDEN_SET, top_k=10, verbose=True):
     client = get_client(QDRANT_PATH)
@@ -119,7 +136,8 @@ def evaluate(queries=GOLDEN_SET, top_k=10, verbose=True):
     if verbose:
         print(f"\n{'='*50}")
         print(f"Hit@5: {overall['hit@5']:.3f}  Prec: {overall['precision@5']:.3f}  "
-              f"Recall: {overall['recall@5']:.3f}  MRR: {overall['mrr@10']:.3f}")
+              f"Recall: {overall['recall@5']:.3f}  MRR: {overall['mrr@10']:.3f}  "
+              f"nDCG@5: {overall['ndcg@5']:.3f}  ChunkType@3: {overall['chunk_type']:.3f}")
         print(f"\nBy category:")
         for cat, m in by_category.items():
             print(f"  {cat}: hit={m['hit']:.2f} recall={m['recall']:.2f} (n={m['n']})")
