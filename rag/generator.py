@@ -17,7 +17,15 @@ def build_context(results):
     for hit in results:
         p = hit.payload
         header = f"[{p['program_name']} | {p['faculty']} | {p['chunk_type']}]"
-        parts.append(f"{header}\n{p['text']}")
+        source = p.get('url', '')
+        year = p.get('admission_year', '')
+        meta = []
+        if year:
+            meta.append(f"год приёма: {year}")
+        if source:
+            meta.append(f"источник: {source}")
+        meta_line = f" ({'; '.join(meta)})" if meta else ""
+        parts.append(f"{header}{meta_line}\n{p['text']}")
     return "\n\n---\n\n".join(parts)
 
 def generate(query, context, prompt_key='baseline', model=LLM_MODEL, temperature=LLM_TEMPERATURE):
