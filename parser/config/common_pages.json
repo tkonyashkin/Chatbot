@@ -1,0 +1,13 @@
+{
+  "campus": "moscow",
+  "minkrit": "https://ba.hse.ru/minkrit",
+  "price": "https://ba.hse.ru/price",
+  "kolmest": "https://ba.hse.ru/kolmest",
+  "results": {
+    "2025": "https://ba.hse.ru/result2025",
+    "2024": "https://ba.hse.ru/result2024",
+    "2023": "https://ba.hse.ru/result2023"
+  },
+  "discount": "https://ba.hse.ru/discount",
+  "dost": "https://ba.hse.ru/dost"
+}
